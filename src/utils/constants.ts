@@ -6,4 +6,8 @@ export const PATHNAME = {
   dashboard: {
     index: "/",
   },
+  project: {
+    index: "/project",
+    add: "/project/add",
+  },
 };

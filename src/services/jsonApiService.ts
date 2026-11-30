@@ -23,7 +23,10 @@ class JsonApiService {
     // Request interceptor to add Authorization header if userToken is set
     this.axiosInstance.interceptors.request.use(
       (config) => {
-        let token = this.userToken;
+        const token = this.userToken ?? this.getTokenFromCookie();
+        if (token && !config.headers.Authorization) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
         return config;
       },
       (error) => Promise.reject(error),
@@ -44,6 +47,32 @@ class JsonApiService {
   // setting userToken after login
   setUserToken(token: string | null) {
     this.userToken = token;
+  }
+
+  /**
+   * Reads the auth token from `document.cookie` on the client when in-memory `userToken` is unset
+   * (for example, after a browser refresh).
+   */
+  private getTokenFromCookie(): string | null {
+    if (typeof document === "undefined") {
+      return null;
+    }
+    const tokenCookie = document.cookie
+      .split(";")
+      .map((entry) => entry.trim())
+      .find((entry) => entry.startsWith("token="));
+    if (!tokenCookie) {
+      return null;
+    }
+    const rawValue = tokenCookie.slice("token=".length);
+    if (!rawValue) {
+      return null;
+    }
+    try {
+      return decodeURIComponent(rawValue);
+    } catch {
+      return rawValue;
+    }
   }
 
   /**
